@@ -22,7 +22,8 @@
   }
 
   // ------------------------------------------------------------ formatting
-  const fmt = n => Math.floor(n).toLocaleString('en-US');
+  const L = window.I18N; const tr = s => L.t(s), trH = h => L.html(h); // languages (i18n.js)
+  const fmt = n => Math.floor(n).toLocaleString(L.locale());
   const pct = x => Math.round(x * 100) + ' %';
   function fmtYears(a) { a = Math.floor(a); return a < 100000 ? fmt(a) + ' yrs' : (a / 1000).toFixed(0) + 'k yrs'; }
   function fmtTime(s) { return 'Y ' + fmt(C.time.startYear + Math.floor(s)); } // the dragon calendar: 1 second = 1 year
@@ -101,7 +102,7 @@
 
   // ------------------------------------------------------------ toasts, flash, modal
   function toast(text, kind) {
-    const el = document.createElement('div'); el.className = 'toast bubble ' + (kind || ''); el.innerHTML = text;
+    const el = document.createElement('div'); el.className = 'toast bubble ' + (kind || ''); el.innerHTML = trH(text);
     $('#toasts').appendChild(el); setTimeout(() => el.remove(), 4200);
     while ($('#toasts').children.length > 4) $('#toasts').firstChild.remove();
   }
@@ -144,11 +145,11 @@
     const shut = sp.who ? SP.face(sp.who, false, fsz, crowned) : null, open = sp.who ? SP.face(sp.who, true, fsz, crowned) : null;
     const img = $('#herald-img');
     if (shut) { img.src = shut.src; img.width = shut.w; img.height = shut.h; }
-    $('#herald-name').innerHTML = `${sp.name} <small>${sp.role}</small>`;
+    $('#herald-name').innerHTML = trH(`${sp.name} <small>${sp.role}</small>`);
     const tx = $('#herald-text');
     if (sp.kind === 'king') Snd.seq([392, 523, 659, 784], 0.09, 'triangle', 0.045);
     else if (sp.kind === 'war') Snd.drum();
-    for (const line of sp.lines) {
+    for (const line0 of sp.lines) { const line = tr(line0);
       herald.hurry = false; tx.textContent = '';
       for (let i = 1; i <= line.length; i++) {
         if (herald.hurry) { tx.textContent = line; break; }
@@ -172,12 +173,12 @@
     ui.modal = m; ui.skip = false; box.hidden = false;
     box.querySelector('.modal-box').classList.toggle('wide', !!m.wide);
     const body = $('#modal-body');
-    if (m.build) m.build(body); else body.innerHTML = m.html;
+    if (m.build) { m.build(body); L.dom(body); } else body.innerHTML = trH(m.html);
     applyLive(body);
   }
   function closeModal() { if (ui.modal && ui.modal.busy) { ui.skip = true; ui.modal.closeWhenDone = true; return; } const m = ui.modal; if (m && m.onClose) m.onClose(); nextModal(); render(true); }
   function settle(m) { m.busy = false; if (m.closeWhenDone && ui.modal === m) closeModal(); }
-  function refreshModal() { if (ui.modal && ui.modal.rebuild) { const body = $('#modal-body'); body.innerHTML = ui.modal.rebuild(); applyLive(body); } }
+  function refreshModal() { if (ui.modal && ui.modal.rebuild) { const body = $('#modal-body'); body.innerHTML = trH(ui.modal.rebuild()); applyLive(body); } }
   const wait = ms => new Promise(res => { if (ui.skip) return res(); const t0 = performance.now(); const id = setInterval(() => { if (ui.skip || performance.now() - t0 >= ms) { clearInterval(id); res(); } }, 16); });
 
   // ------------------------------------------------------------ live values (change constantly, no re-render)
@@ -211,7 +212,7 @@
     }
   }
   function applyLive(root) {
-    (root || view).querySelectorAll('[data-live]').forEach(el => { el.textContent = liveValue(el.dataset.live); });
+    (root || view).querySelectorAll('[data-live]').forEach(el => { const v = tr(liveValue(el.dataset.live)); if (el.textContent !== v) el.textContent = v; });
     (root || view).querySelectorAll('[data-livew]').forEach(el => { el.style.width = liveValue(el.dataset.livew) + '%'; });
     (root || view).querySelectorAll('[data-live-cls]').forEach(el => { const n = S.nests[+el.dataset.liveCls]; el.classList.toggle('restless', !!(n && G.nestRestless(n))); });
   }
@@ -475,7 +476,7 @@
     const l = G.law() || C.lawPlaceholder;
     const throne = `<div class="panel throne">
       <div class="seat">${k ? imgDragon(k, 5) : ''}<span class="crown">${icon('crown', 4)}</span></div>
-      <div><div class="epithet">${v.title.toUpperCase()}</div><h3>${k ? '♛ ' + k.name + ' ' + v.epithet : 'The throne stands empty'}</h3>
+      <div><div class="epithet">${tr(v.title).toUpperCase()}</div><h3>${k ? '♛ ' + k.name + ' ' + v.epithet : 'The throne stands empty'}</h3>
         <p>Dragon King of ${elTag(S.ruler)}${k ? ' · <span data-live="age:' + k.id + '"></span>' : ''} · next speech in <b data-live="nextspeech"></b></p>
         <p>${icon('scroll')} <b>${l.name}</b> – ${l.text}</p>
         ${dc ? `<div class="decree">📜 <b>Royal decree: ${dc.name}</b> – ${dc.text} <small>(<span data-live="decree"></span>)</small></div>` : '<p><small>No decree is in force. Every ' + (DC.decreeEvery === 2 ? 'second' : DC.decreeEvery + 'th') + ' royal speech brings one.</small></p>'}
@@ -485,7 +486,7 @@
     const ministers = S.gov.map(id => S.dragons[id]).filter(Boolean).map((d, i) => {
       const off = DRAGONLE_VOICES.MINISTERS[(Math.max(0, S.gov.indexOf(d.id)) + d.seed) % DRAGONLE_VOICES.MINISTERS.length];
       const said = dp.court.find(c => c.name === d.name);
-      return `<div class="panel minister"><div class="pic" data-act="dragon" data-id="${d.id}">${imgDragon(d, 2)}</div><div><div class="office">${off.office.toUpperCase()}</div><b>${d.name}</b> <small>of ${elName(d.faction)}</small>${said ? `<q>${said.text}</q>` : '<q>…has not spoken yet.</q>'}</div></div>`;
+      return `<div class="panel minister"><div class="pic" data-act="dragon" data-id="${d.id}">${imgDragon(d, 2)}</div><div><div class="office">${tr(off.office).toUpperCase()}</div><b>${d.name}</b> <small>of ${elName(d.faction)}</small>${said ? `<q>${said.text}</q>` : '<q>…has not spoken yet.</q>'}</div></div>`;
     }).join('');
     let warroom = '';
     if (S.war) {
@@ -826,7 +827,7 @@
     const html = (SCREENS[ui.screen] || SCREENS.world)();
     const ae = document.activeElement;
     const busy = ae && ae.tagName === 'SELECT' && view.contains(ae);
-    if ((force || html !== ui.last) && (!busy || force)) { view.innerHTML = html; ui.last = html; }
+    if ((force || html !== ui.last) && (!busy || force)) { view.innerHTML = trH(html); ui.last = html; }
     applyLive();
     document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.nav === (ui.screen === 'zone' ? 'world' : ui.screen)));
     navDots();
@@ -842,11 +843,11 @@
   function updateTop() {
     $('#gold').textContent = fmt(S.gold);
     $('#schoolrep').textContent = fmt(S.schoolRep);
-    { const h = G.house(); const t = `<span class="crest-s">♜</span><b>${h.name.replace('House ', '')}</b><small>${fmt(h.glory)} glory</small>`; if (ui.houseHtml !== t) { $('#house-chip').innerHTML = t; ui.houseHtml = t; } }
-    $('#played').textContent = 'Year ' + fmt(C.time.startYear + Math.floor(S.played));
+    { const h = G.house(); const t = `<span class="crest-s">♜</span><b>${h.name.replace('House ', '')}</b><small>${fmt(h.glory)} glory</small>`; if (ui.houseHtml !== t) { $('#house-chip').innerHTML = trH(t); ui.houseHtml = t; } }
+    $('#played').textContent = tr('Year') + ' ' + fmt(C.time.startYear + Math.floor(S.played));
     const k = S.king && S.dragons[S.king];
     const rc = `${icon('crown')} ${sw(S.ruler)} <b>${elName(S.ruler)}</b>${k ? ' <small>' + k.name + '</small>' : ''}`;
-    if (ui.rulerHtml !== rc) { $('#ruler-chip').innerHTML = rc; ui.rulerHtml = rc; }
+    if (ui.rulerHtml !== rc) { $('#ruler-chip').innerHTML = trH(rc); ui.rulerHtml = rc; }
     const snd = icon(S.settings.sound ? 'sound' : 'mute', 2);
     if (ui.sndHtml !== snd) { $('#btn-sound').innerHTML = snd; ui.sndHtml = snd; }
     const an = icon('play', 2) + `<small>${({ auto: 'AUTO', full: 'FULL', short: 'SHORT' })[S.settings.anim]}</small>`;
@@ -943,7 +944,7 @@
           $('#hx').style.visibility = 'visible'; Snd.hatch();
           for (const row of b.querySelectorAll('.vecrow')) { row.style.visibility = 'visible'; const e = +row.dataset.e; row.querySelector('i').style.width = d.v[e] * 5 + '%'; Snd.egg(d.v[e] / 2); await wait(step); }
           const ex = [];
-          if (d.mat) { ex.push(`<div class="fanfare">${matName(d.mat).toUpperCase()} DRAGON!</div><div><small>tier ${d.mat} of 20 · chance 1 : ${Math.round(1 / G.materialChance(d.mat))}</small></div>`); Snd.epic(); flash(); }
+          if (d.mat) { ex.push(`<div class="fanfare">${tr(matName(d.mat)).toUpperCase()} ${tr("DRAGON")}!</div><div><small>tier ${d.mat} of 20 · chance 1 : ${Math.round(1 / G.materialChance(d.mat))}</small></div>`); Snd.epic(); flash(); }
           if (G.isPure(d.v)) ex.push('<div class="fanfare">Purebred!</div>');
           if (res.impossible) ex.push('<div class="epic"><b>An impossible dragon – it carries arch-enemy elements!</b></div>');
           if (mutated(d)) { ex.push(`<div class="epic"><b>Mutation! New element: ${elTag(d.mutated)}</b></div>`); flash(); }
@@ -982,7 +983,7 @@
     el.className = 'cbox ' + (o.cls || '');
     if (o.act) { el.dataset.act = o.act; if (o.id != null) el.dataset.id = o.id; }
     el.title = o.title || 'Click for details';
-    el.innerHTML = html;
+    el.innerHTML = trH(html); el.title = tr(el.title);
     wrap.prepend(el);
     while (wrap.children.length > 4) wrap.lastChild.remove();
     setTimeout(() => { el.classList.add('gone'); setTimeout(() => el.remove(), 400); }, o.life || 9000);
@@ -1059,7 +1060,7 @@
         ${w.pledge ? `<p class="${w.pledge.won ? 'good' : 'bad'}"><b>${w.pledge.won ? 'Your pledge paid off: +' + w.pledge.spoils + ' G and the winners\' gratitude.' : 'Your pledged side lost. The winners will remember.'}</b></p>` : ''}
         <p>${sideTags(sa)} <b>${w.pa.toFixed(1)}</b> power<br>vs<br>${sideTags(sd)} <b>${w.pd.toFixed(1)}</b> power<br><small>Alliances fight side by side at full strength.</small></p>
         <p>Attackers' chance: <b>${pct(w.chance)}</b> · roll: <b>${w.roll.toFixed(3)}</b> ${w.attackerWins ? '&lt;' : '≥'} ${w.chance.toFixed(3)}</p>
-        ${burstBox(sideTxt(w.wside || [w.winner]).toUpperCase() + ' WIN!')}${w.newRuler ? `<p class="big">${elName(w.winner)} now rules the sky.</p>` : ''}
+        ${burstBox(tr(sideTxt(w.wside || [w.winner])).toUpperCase() + " " + tr("WIN!"))}${w.newRuler ? `<p class="big">${elName(w.winner)} now rules the sky.</p>` : ''}
         ${lossRows ? `<table class="list" style="max-width:380px"><tr><th>Losing side</th><th>fallen</th><th>defected</th><th>fled</th></tr>${lossRows}</table>` : ''}
         ${(w.collapsed || []).length ? `<p class="bad"><b>${sideTxt(w.collapsed)} ${w.collapsed.length > 1 ? 'have' : 'has'} fallen</b> – the survivors scatter or go into exile.</p>` : ''}
         <p><small>The losing leader's king falls. Winners grow closer, the losers' alliances strain. Fled dragons return after ${Math.round(C.war.exileReturnSeconds / 60)} min.</small></p>
@@ -1135,7 +1136,7 @@
     sellEgg: d => { const r = G.sellEgg(+d.id); if (r.ok) { Snd.coin(); toast('Egg sold: +' + r.price + ' G', 'good'); } result(r); },
     buySlot: d => { const r = G.buySlot(d.id); if (r.ok) Snd.coin(); result(r, r.ok ? 'New brood slot!' : null); },
     buyPortal: d => result(G.buyPortal(d.id)),
-    backdoor: d => { if (!confirm('Build a backdoor device for ' + fmt(C.portals.backdoorPrice) + ' gold? It costs ' + C.portals.backdoorUpkeepPerMinute + ' gold per minute, and your reputation keeps falling while it runs.')) return; result(G.buyBackdoor(d.id), 'The device hums. The portal stays open.'); },
+    backdoor: d => { if (!confirm(tr('Build a backdoor device for ' + fmt(C.portals.backdoorPrice) + ' gold? It costs ' + C.portals.backdoorUpkeepPerMinute + ' gold per minute, and your reputation keeps falling while it runs.'))) return; result(G.buyBackdoor(d.id), 'The device hums. The portal stays open.'); },
     toggleBackdoor: d => { G.toggleBackdoor(d.id); render(true); },
     buyEgg: d => {
       const n = +d.n || 1; let r;
@@ -1177,13 +1178,13 @@
     },
     courtLog: () => courtLogModal(),
     lesson: d => { const r = G.lesson(+d.id, d.k); if (r.ok) { Snd.coin(); toast(`Lesson done: +${r.gain} ${({ might: 'Might', wis: 'Wisdom', cha: 'Charm' })[r.k]}`, 'good'); refreshModal(); } result(r); },
-    sellFledgling: d => { const dd = S.dragons[+d.id]; if (!dd || !confirm('Sell ' + dd.name + ' to a noble house for ' + G.fledglingPrice(dd) + ' G? It leaves your bloodline.')) return; const r = G.sellFledgling(+d.id); if (r.ok) { Snd.coin(); closeModal(); toast(dd.name + ' leaves for a noble house: +' + r.price + ' G', 'good'); } result(r); },
+    sellFledgling: d => { const dd = S.dragons[+d.id]; if (!dd || !confirm(tr('Sell ' + dd.name + ' to a noble house for ' + G.fledglingPrice(dd) + ' G? It leaves your bloodline.'))) return; const r = G.sellFledgling(+d.id); if (r.ok) { Snd.coin(); closeModal(); toast(dd.name + ' leaves for a noble house: +' + r.price + ' G', 'good'); } result(r); },
     warDetails: () => { if (ui.lastWar) warResultModal(ui.lastWar); },
     watchArgument: () => { if (window.Cinema && Cinema.arenaOpenNow()) Cinema.arenaShow(); else toast('The argument is over.', 'bad'); },
     whisper: d => { const r = G.whisper(d.side); if (r.ok) { Snd.coin(); toast('Your whisper reaches ' + (d.side === 'king' ? 'the King' : elName(S.war.attacker)) + '.', 'good'); } result(r); },
     story: () => storyModal(),
     storyTab: d => { ui.storyTab = d.id; refreshModal(); const mb = document.querySelector('.modal-box'); if (mb) mb.scrollTop = 0; },
-    reset: () => { if (confirm('Really delete your save and start over?')) { localStorage.removeItem(C.saveKey); location.reload(); } },
+    reset: () => { if (confirm(tr('Really delete your save and start over?'))) { localStorage.removeItem(C.saveKey); location.reload(); } },
   };
   function closeAllModals() { ui.queue = ui.queue.filter(m => m.keep); if (ui.modal && !ui.modal.busy) nextModal(); }
 
@@ -1498,11 +1499,12 @@
     }
     const info = $('#sky-info');
     const txt = `${adults.length} dragons in the sky${adults.length > shown.length ? ' (' + shown.length + ' shown to scale)' : ''}${S.king && S.dragons[S.king] ? ' · ♛ ' + S.dragons[S.king].name + ' + ' + S.gov.length + ' ministers (' + elName(S.ruler) + ')' : ''}`;
-    if (info.textContent !== txt) info.textContent = txt;
+    { const v = tr(txt); if (info.textContent !== v) info.textContent = v; }
     const tn = $('#tension');
     if (war && war.phase === 'argument') { tn.hidden = false; tn.querySelector('.tension-label').textContent = 'CHALLENGE TO THE THRONE: ' + elName(war.attacker).toUpperCase() + ' ' + war.arg.score[1] + ' – ' + war.arg.score[0] + ' KING'; tn.querySelector('i').style.width = (war.t / (C.war.argument.rounds * C.war.argument.roundSeconds) * 100) + '%'; }
     else if (war) { tn.hidden = false; tn.querySelector('.tension-label').textContent = war.phase === 'argument' ? 'CHALLENGE TO THE THRONE: ' + elName(war.attacker).toUpperCase() + ' vs THE KING' : (war.phase === 'announce' ? 'WAR THREAT: ' : 'WAR: ') + sideTxt(wa).toUpperCase() + ' vs ' + sideTxt(wd).toUpperCase(); tn.querySelector('i').style.width = (war.phase === 'argument' ? war.t / (C.war.argument.rounds * C.war.argument.roundSeconds) * 100 : war.phase === 'announce' ? tension * 100 : 100 - war.t / (war.fight || C.war.fightSeconds) * 100) + '%'; }
     else tn.hidden = true;
+    if (war && L.lang === 'de') { const tl = tn.querySelector('.tension-label'); const v = tr(tl.textContent); if (v !== tl.textContent) tl.textContent = v; }
   }
   const smooth = x => x * x * (3 - 2 * x);
   // pixel battle: fire bolts, blasts and smoke (purely visual, drawn into the sky canvas)
@@ -1591,6 +1593,9 @@
 
   document.querySelectorAll('[data-icon]').forEach(el => { el.outerHTML = icon(el.dataset.icon, +el.dataset.scale || 2); });
   $('#btn-help').innerHTML = icon('help', 2);
+  { const lb = $('#btn-lang'); lb.innerHTML = `<b>${L.lang === 'de' ? 'DE' : 'EN'}</b>`; lb.title = L.lang === 'de' ? 'Sprache: Deutsch – klicken für English' : 'Language: English – click for Deutsch'; lb.addEventListener('click', () => { save(); L.set(L.lang === 'de' ? 'en' : 'de'); }); }
+  document.documentElement.lang = L.lang;
+  L.dom(document.querySelector('.topbar')); L.dom(document.querySelector('.nav')); L.dom($('#herald'));
   $('#btn-story').innerHTML = icon('book', 2);
   boot();
   render(true); updateTop();

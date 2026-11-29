@@ -93,7 +93,7 @@
       else lines.push('An envoy could buy a pact of peace between rivals – for a price.');
     } else if (off.topic === 'trade') {
       const dc = G.decree();
-      if (dc) lines.push(`The decree "${dc.name}" is in force: ${dc.text}`);
+      if (dc) lines.push(`The decree “${dc.name}” is in force: ${dc.text}`);
       lines.push(`${EL[s.ruler].name} scales fetch a royal price while ${EL[s.ruler].name} rules. Those of ${EL[s.ruler ^ 1].name}… less so.`);
       if (G.dip().favourUntil > s.played) lines.push('You enjoy the royal favour, Keeper. The merchants pay you more. Enjoy it while it lasts.');
       else lines.push('An audience with the King, a fitting gift – and the merchants might pay you better.');
@@ -188,7 +188,7 @@
     'counted the stars every night until it knew each one by name',
   ];
   const TRAITS = ['patient', 'fierce', 'cunning', 'gentle', 'proud', 'restless', 'silent', 'merciless', 'beloved', 'feared', 'clever', 'stubborn'];
-  const yr = n => Math.round(n).toLocaleString('en-US');
+  const yr = n => Math.round(n).toLocaleString(root.I18N ? root.I18N.locale() : 'en-US');
   function seeded(seed) { let x = (seed >>> 0) || 1; return n => { x = (x * 1103515245 + 12345) >>> 0; return x % n; }; }
   function origin(e) {
     const z = s => s && G.S.zones[s];

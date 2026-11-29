@@ -7,6 +7,7 @@
   'use strict';
   const G = root.Dragonle, SP = root.Sprites, EL = G.EL;
   const PX = 4; // one canvas pixel = 4 screen pixels
+  const LG = root.I18N; const T = x => (LG ? LG.t(x) : x), TH = x => (LG ? LG.html(x) : x); // languages
   const SKY = { fire: 'BURNING', water: 'DROWNED', light: 'BLINDING', dark: 'STARLESS', lightning: 'THUNDERING', sand: 'SHIFTING', wind: 'HOWLING', stone: 'SHATTERED', ice: 'FROZEN', magma: 'MOLTEN', nature: 'WILD', poison: 'POISONED' };
   const shade = SP.shade;
 
@@ -26,6 +27,7 @@
       <div class="cine-banner"></div>
       <div class="cine-skip">click to skip ▶▶</div>`;
     document.body.appendChild(el);
+    if (LG) LG.dom(el);
     cv = el.querySelector('canvas'); ctx = cv.getContext('2d');
     el.addEventListener('click', () => { skip = true; });
   }
@@ -106,6 +108,7 @@
 
   // ------------------------------------------------------------ text helpers
   async function type(node, text, cps) {
+    text = T(text);
     node.textContent = ''; node.classList.add('on');
     if (skip) { node.textContent = text; return; }
     for (let i = 1; i <= text.length; i++) { if (skip) { node.textContent = text; return; } node.textContent = text.slice(0, i); await wait(1000 / (cps || 45)); }
@@ -124,14 +127,14 @@
     skip = false; build();
     const A = w.attacker, D = w.defender;
     const ca = EL[A].color, cd = EL[D].color;
-    const sideName = side => side.map(f => EL[f].name.toUpperCase()).join(' + ');
+    const sideName = side => side.map(f => T(EL[f].name).toUpperCase()).join(' + ');
     const sa = w.sa || [A], sd = w.sd || [D];
     scene = { mode: 'focus', cols: [ca, cd, '#ffffff', '#ffd23f'], ca, cd, cx: 0.5 };
     raf = requestAnimationFrame(loop);
     el.classList.add('on');
     // 1 – title card
     snd.drum();
-    q('.cine-title').innerHTML = `<small>THE BATTLE OF THE</small><b>${SKY[EL[D].id]} SKIES</b><em>${sideName(sa)} <i>vs</i> ${sideName(sd)}</em>`;
+    q('.cine-title').innerHTML = TH(`<small>THE BATTLE OF THE</small><b>${SKY[EL[D].id]} SKIES</b><em>${sideName(sa)} <i>vs</i> ${sideName(sd)}</em>`);
     q('.cine-title').classList.add('on');
     await wait(1900 * T);
     q('.cine-title').classList.remove('on');
@@ -141,8 +144,8 @@
     const ia = champSprite(w.ca, A, false), id = champSprite(w.cd, D, true);
     L.querySelector('img').src = ia.src; L.querySelector('img').width = ia.w; L.querySelector('img').height = ia.h;
     Rr.querySelector('img').src = id.src; Rr.querySelector('img').width = id.w; Rr.querySelector('img').height = id.h;
-    L.querySelector('.plate').innerHTML = `<small>${w.ca && w.ca.house ? '♜ YOUR HOUSE · ' : ''}CHAMPION OF ${EL[A].name.toUpperCase()}</small><b>${w.ca ? w.ca.name : '???'}</b><span>power ${w.pa.toFixed(1)}${w.ca && w.ca.might != null ? ' · might ' + w.ca.might : ''}</span>`;
-    Rr.querySelector('.plate').innerHTML = `<small>${w.cd && w.cd.house ? '♜ YOUR HOUSE · ' : ''}CHAMPION OF ${EL[D].name.toUpperCase()}</small><b>${w.cd ? w.cd.name : '???'}</b><span>power ${w.pd.toFixed(1)}${w.cd && w.cd.might != null ? ' · might ' + w.cd.might : ''}</span>`;
+    L.querySelector('.plate').innerHTML = TH(`<small>${w.ca && w.ca.house ? '♜ YOUR HOUSE · ' : ''}CHAMPION OF ${T(EL[A].name).toUpperCase()}</small><b>${w.ca ? w.ca.name : '???'}</b><span>power ${w.pa.toFixed(1)}${w.ca && w.ca.might != null ? ' · might ' + w.ca.might : ''}</span>`);
+    Rr.querySelector('.plate').innerHTML = TH(`<small>${w.cd && w.cd.house ? '♜ YOUR HOUSE · ' : ''}CHAMPION OF ${T(EL[D].name).toUpperCase()}</small><b>${w.cd ? w.cd.name : '???'}</b><span>power ${w.pd.toFixed(1)}${w.cd && w.cd.might != null ? ' · might ' + w.cd.might : ''}</span>`);
     L.style.setProperty('--c', ca); Rr.style.setProperty('--c', cd);
     const ink = (node, c) => { const n = parseInt(c.slice(1), 16); const lum = ((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11; if (lum > 165) { node.style.color = '#1b1024'; node.style.textShadow = 'none'; } };
     ink(L.querySelector('.plate'), ca); ink(Rr.querySelector('.plate'), cd);
@@ -184,8 +187,8 @@
     scene.shake = false;
     // 5 – the decisive roll, shown openly
     const roll = q('.cine-roll'); roll.classList.add('on');
-    for (let i = 0; i < 14 && !skip; i++) { roll.innerHTML = `<small>THE SKY DECIDES</small><b>${Math.random().toFixed(3)}</b>`; snd.tone(1200, 0.02, 'square', 0.02); await wait((40 + i * 12) * T); }
-    roll.innerHTML = `<small>ROLL &lt; ${w.chance.toFixed(3)} = ${sideName(sa)} WIN</small><b>${w.roll.toFixed(3)}</b><em>${w.attackerWins ? '&lt;' : '≥'} ${w.chance.toFixed(3)}</em>`;
+    for (let i = 0; i < 14 && !skip; i++) { roll.innerHTML = TH(`<small>THE SKY DECIDES</small><b>${Math.random().toFixed(3)}</b>`); snd.tone(1200, 0.02, 'square', 0.02); await wait((40 + i * 12) * T); }
+    roll.innerHTML = TH(`<small>ROLL &lt; ${w.chance.toFixed(3)} = ${sideName(sa)} WIN</small><b>${w.roll.toFixed(3)}</b><em>${w.attackerWins ? '&lt;' : '≥'} ${w.chance.toFixed(3)}</em>`);
     await wait(1300 * T);
     roll.classList.remove('on');
     // 6 – overwhelm
@@ -203,6 +206,7 @@
     const ban = q('.cine-banner'); ban.style.setProperty('--c', EL[wf].color);
     const champ = aw ? w.ca : w.cd, lost = aw ? w.cd : w.ca;
     ban.innerHTML = `<b>VICTORY!</b><span>${sideName(w.wside || [wf])}</span>${lost && lost.fallen ? `<small>${lost.name} has fallen.</small>` : ''}${w.newRuler ? `<em>${EL[wf].name.toUpperCase()} NOW RULES THE SKY</em>` : ''}`;
+    if (LG) LG.dom(ban);
     ban.classList.add('on');
     await type(q(aw ? '.cine-say.left' : '.cine-say.right'), root.Court ? root.Court.victoryLine(wf) : 'VICTORY!', 40 / T);
     await wait(1900 * T);
@@ -220,6 +224,7 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const snapOf = d => d && { id: d.id, name: d.name, v: d.v, mat: d.mat, seed: d.seed, deep: d.deep };
   async function talk(side, text) {
+    text = T(text);
     const who = side === 'king' ? AR.k : AR.c; const img = aq('.ar-side.' + side + ' .face'); const box = aq('.ar-say.' + side);
     if (!box) return;
     box.classList.add('on'); box.textContent = '';
@@ -236,7 +241,7 @@
   function setOdds(topic) {
     const o = aq('.ar-odds'); if (!o || !topic) return;
     const p = AR.opt.chance(topic);
-    o.innerHTML = `next: <b>${root.Court.TOPIC[topic]}</b> · the King prevails with <b>${Math.round(p * 100)} %</b>`;
+    o.innerHTML = TH(`next: <b>${root.Court.TOPIC[topic]}</b> · the King prevails with <b>${Math.round(p * 100)} %</b>`);
     aq('.ar-gauge .k').style.width = (p * 100) + '%';
   }
   function pips() {
@@ -266,12 +271,13 @@
       </div>
       <div class="ar-final"></div></div>`;
     document.body.appendChild(el2);
+    if (LG) LG.dom(el2);
     pips(); setOdds(ev.topics[0]);
     el2.addEventListener('click', e => {
       const b = e.target.closest('[data-w]'); if (!b) return;
       if (b.dataset.w === 'away') { AR.hidden = true; el2.classList.remove('on'); return; }
       const r = opt.onWhisper(b.dataset.w);
-      if (r && r.ok) { el2.querySelectorAll('[data-w="king"],[data-w="chal"]').forEach(x => { x.disabled = true; }); b.textContent = 'Your whisper rides with ' + (b.dataset.w === 'king' ? 'the King' : fc.name); setOdds(ev.topics[AR.score[0] + AR.score[1]]); }
+      if (r && r.ok) { el2.querySelectorAll('[data-w="king"],[data-w="chal"]').forEach(x => { x.disabled = true; }); b.textContent = T('Your whisper rides with ' + (b.dataset.w === 'king' ? 'the King' : fc.name)); setOdds(ev.topics[AR.score[0] + AR.score[1]]); }
     });
     AR.q.push(async () => {
       opt.snd.drum();
@@ -291,9 +297,9 @@
     AR.q.push(async () => {
       const S = G.S; const fc = EL[ev.attacker];
       aq('.ar-verdict').className = 'ar-verdict'; aq('.ar-verdict').textContent = '';
-      aq('.ar-topic').textContent = `ROUND ${ev.i} – ${root.Court.TOPIC[ev.topic]}`;
+      aq('.ar-topic').textContent = T(`ROUND ${ev.i} – ${root.Court.TOPIC[ev.topic]}`);
       aq('.ar-gauge .k').style.width = (ev.p * 100) + '%';
-      aq('.ar-odds').innerHTML = `the King prevails if the roll is below <b>${ev.p.toFixed(2)}</b>`;
+      aq('.ar-odds').innerHTML = TH(`the King prevails if the roll is below <b>${ev.p.toFixed(2)}</b>`);
       await talk('chal', root.Court.argueLine(ev.topic, 'chal', ev.attacker, AR.k.name));
       await sleep(250);
       await talk('king', root.Court.argueLine(ev.topic, 'king', ev.attacker, AR.k.name));
@@ -304,9 +310,9 @@
       nd.style.left = (ev.roll * 100) + '%';
       AR.score = ev.score.slice(); pips();
       const v = aq('.ar-verdict');
-      v.textContent = ev.kingWon ? 'THE KING PREVAILS!' : fc.name.toUpperCase() + ' STRIKES!';
+      v.textContent = T(ev.kingWon ? 'THE KING PREVAILS!' : fc.name.toUpperCase() + ' STRIKES!');
       v.className = 'ar-verdict on ' + (ev.kingWon ? 'k' : 'c');
-      aq('.ar-odds').innerHTML = `roll <b>${ev.roll.toFixed(3)}</b> ${ev.kingWon ? '&lt;' : '≥'} ${ev.p.toFixed(2)}`;
+      aq('.ar-odds').innerHTML = TH(`roll <b>${ev.roll.toFixed(3)}</b> ${ev.kingWon ? '&lt;' : '≥'} ${ev.p.toFixed(2)}`);
       AR.el.classList.add('hit'); setTimeout(() => AR.el && AR.el.classList.remove('hit'), 300);
       if (ev.kingWon) AR.opt.snd.tone(523, 0.25, 'triangle', 0.07); else AR.opt.snd.tone(147, 0.3, 'sawtooth', 0.07);
       await sleep(AR.hidden ? 0 : 1400);
@@ -319,8 +325,8 @@
     AR.q.push(async () => {
       const f = aq('.ar-final');
       AR.el.querySelector('.ar-actions').style.visibility = 'hidden';
-      if (ev.kingWon) { f.innerHTML = `<b>THE KING'S WORD HOLDS</b><span>${EL[ev.attacker].name} backs down. No war – for now.</span>`; f.className = 'ar-final on k'; AR.opt.snd.epic(); }
-      else { f.innerHTML = `<b>THE KING IS SILENCED</b><span>Words have failed. WAR!</span>`; f.className = 'ar-final on c'; AR.opt.snd.drum(); AR.el.classList.add('hit'); }
+      if (ev.kingWon) { f.innerHTML = TH(`<b>THE KING'S WORD HOLDS</b><span>${EL[ev.attacker].name} backs down. No war – for now.</span>`); f.className = 'ar-final on k'; AR.opt.snd.epic(); }
+      else { f.innerHTML = TH(`<b>THE KING IS SILENCED</b><span>Words have failed. WAR!</span>`); f.className = 'ar-final on c'; AR.opt.snd.drum(); AR.el.classList.add('hit'); }
       if (AR.hidden) { arenaClose(); return; }
       await talk(ev.kingWon ? 'king' : 'chal', ev.kingWon ? root.Court.victoryLine(ev.ruler) : root.Court.cry(ev.attacker));
       await sleep(2600);
